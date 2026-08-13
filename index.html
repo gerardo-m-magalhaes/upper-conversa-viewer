@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversa · Upper Iluminação</title>
+  <style>
+    /* ── Marca — Upper Iluminação ───────────────────────────────────────────
+       Azul marinho tirado do form-captura-leads.html da própria Upper
+       (--azul-escuro #0a1f5c · --azul-medio #1a3a8f · --azul-claro #2e5fd4),
+       para o viewer bater com o formulário que já está no ar.
+       O CSS do site upperiluminacao.com.br não serve de fonte: é WordPress
+       com Bootstrap, e os azuis de lá são de biblioteca e de ícone social.
+       Nada mais no arquivo usa cor de marca fora destas variáveis.           */
+    :root {
+      --brand:      #0a1f5c;   /* azul marinho — títulos, labels, chips */
+      --brand-2:    #2e5fd4;   /* fim do gradiente da bolha da direita  */
+      --brand-soft: #e8eefb;   /* fundo de chip / badge                 */
+      --brand-line: #dbe4f5;   /* borda dos cards                       */
+      --page-bg:    #e9eef9;   /* fundo da página                       */
+      --bubble-bg:  #f4f7fd;   /* bolha do lead                         */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; background: var(--page-bg); color: #101828; }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Layout raiz ── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 12px;
+      gap: 10px;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #fff;
+      border: 1px solid var(--brand-line);
+      border-radius: 14px;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+    .header-left .title { font-size: 15px; font-weight: 800; }
+    .header-left .subtitle { font-size: 12px; color: var(--brand); margin-top: 2px; }
+    .header-right { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+    .chip {
+      padding: 5px 10px; border-radius: 8px;
+      background: var(--brand-soft); border: 1px solid var(--brand-line);
+      font-size: 12px; color: var(--brand); font-weight: 600; white-space: nowrap;
+    }
+    .btn-copy {
+      padding: 5px 10px; border-radius: 8px;
+      background: #fff; border: 1px solid var(--brand-line);
+      font-size: 12px; color: var(--brand); font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: background .1s;
+    }
+    .btn-copy:hover { background: var(--brand-soft); }
+
+    /* ── Corpo principal ── */
+    .body {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Painel de chat ── */
+    .chat-panel {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid var(--brand-line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      scroll-behavior: smooth;
+    }
+
+    /* ── Sidebar de info ── */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: #fff;
+      border: 1px solid var(--brand-line);
+      border-radius: 14px;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar-section { display: flex; flex-direction: column; gap: 8px; }
+    .sidebar-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--brand-soft);
+    }
+    .info-row { display: flex; flex-direction: column; gap: 2px; }
+    .info-label { font-size: 10px; color: #667085; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .info-value { font-size: 13px; color: #101828; font-weight: 500; word-break: break-word; }
+    .info-value.empty { color: #d0d5dd; font-style: italic; }
+    .info-value a { color: var(--brand); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-purple { background: var(--brand-soft); color: var(--brand); }
+    .badge-green  { background: #ecfdf3; color: #027a48; }
+    .badge-red    { background: #fef3f2; color: #b42318; }
+    .badge-yellow { background: #fffaeb; color: #b54708; }
+    .badge-gray   { background: #f2f4f7; color: #344054; }
+
+    /* ── Estado vazio / loading / erro ── */
+    .state-box {
+      padding: 48px 20px; text-align: center;
+      color: #667085; font-size: 14px; line-height: 1.6;
+    }
+    .state-box .icon { font-size: 32px; margin-bottom: 12px; }
+    .state-box strong { color: #101828; }
+
+    /* ── Responsivo ── */
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <div class="title">Conversa</div>
+        <div class="subtitle" id="subtitle">Histórico formatado · Upper Iluminação</div>
+      </div>
+      <div class="header-right">
+        <button class="btn-copy" id="btn-copy" style="display:none" onclick="copiarLink()">🔗 Copiar link</button>
+        <div class="chip">Chat Viewer</div>
+      </div>
+    </div>
+
+    <!-- Corpo -->
+    <div class="body">
+
+      <!-- Chat -->
+      <div class="chat-panel">
+        <div id="chat-box">
+          <div class="state-box">
+            <div class="icon">⏳</div>
+            Carregando conversa…
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar" id="sidebar" style="display:none">
+        <div class="sidebar-section" id="section-basic"></div>
+        <div class="sidebar-section" id="section-status"></div>
+        <div class="sidebar-section" id="section-crm"></div>
+        <div class="sidebar-section" id="section-dates"></div>
+        <div class="sidebar-section" id="section-extra"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    // ── Configuração ─────────────────────────────────────────────────────────
+    // Projeto Supabase da Upper Iluminação: hnhxbsidvubavionalep
+    // A ANON KEY é pública por natureza (fica visível no HTML). A proteção real
+    // é a RPC `get_conversa_lead` + RLS fechada na tabela `leads` —
+    // ver supabase_rpc_conversa.sql nesta mesma pasta.
+    const SUPABASE_URL  = 'https://hnhxbsidvubavionalep.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuaHhic2lkdnViYXZpb25hbGVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU3OTY1MTQsImV4cCI6MjA3MTM3MjUxNH0.E_1IiroK7gUlpgkrJy_OHgcCAFJrpVbZ2uxlAaSSwJQ';
+
+    const RPC_NAME = 'get_conversa_lead';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+
+    function esc(str = '') {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function val(v) {
+      return (v == null || v === '') ? null : v;
+    }
+
+    // Aceita o primeiro nome de coluna que existir (a base tem variações
+    // herdadas da migração Kommo → RD).
+    function pick(d, ...keys) {
+      for (const k of keys) if (d[k] != null && d[k] !== '') return d[k];
+      return null;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return null;
+      const dt = new Date(iso);
+      if (isNaN(dt)) return String(iso);
+      return dt.toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+    }
+
+    function fmtBool(v) {
+      if (v === true || v === 'true')  return 'Sim';
+      if (v === false || v === 'false') return 'Não';
+      return null;
+    }
+
+    // Decide o lado da mensagem
+    // "Lead" vai para a ESQUERDA; qualquer ator de equipe (Comercial Agent,
+    // Comercial Human, Clara…) vai para a DIREITA
+    function actorSide(actorRaw = '') {
+      const a = actorRaw.trim().toLowerCase();
+      const isLead = a === 'lead' || a.includes('cliente') || a.includes('usuário') || a.includes('usuario');
+      return isLead ? 'left' : 'right';
+    }
+
+    function actorStyle(side) {
+      if (side === 'right') {
+        return {
+          bubbleBg: 'linear-gradient(135deg, var(--brand), var(--brand-2))',
+          bubbleColor: '#ffffff',
+          border: 'rgba(255,255,255,.18)',
+          chipBg: 'rgba(255,255,255,.15)',
+          chipColor: '#fff',
+          nameColor: '#fff',
+        };
+      }
+      return {
+        bubbleBg: 'var(--bubble-bg)',
+        bubbleColor: '#101828',
+        border: '#eef2f6',
+        chipBg: 'var(--brand-soft)',
+        chipColor: 'var(--brand)',
+        nameColor: 'var(--brand)',
+      };
+    }
+
+    // Linha da coluna `conversa` na Upper:
+    //   [13/08/2026 14:22:01 - text] Lead :mensagem
+    //   [13/08/2026 14:22:09 - text] Comercial :resposta
+    // O trecho depois do "-" dentro do colchete é o tipo da mensagem
+    // (text | audio | imagem | documento) e vira um selo separado.
+    const REGEX = /^(.*?\])\s*([^:]+):\s*(.*)$/;
+    const REGEX_TS = /^\[\s*(.*?)\s*(?:-\s*([^\]]+?)\s*)?\]$/;
+
+    // Uma "mensagem" que começa com [dd/MM/aaaa é histórico recolado dentro de
+    // si mesmo — bug do append no fluxo n8n de registro. Ver README.
+    const REGEX_ANINHADA = /^\[\s*\d{2}\/\d{2}\/\d{4}/;
+
+    const TIPO_MUDO = /^(text|texto)$/i;
+
+    const ICONE_TIPO = {
+      audio: '🎙️', áudio: '🎙️', image: '🖼️', imagem: '🖼️',
+      documento: '📎', document: '📎', video: '🎬', vídeo: '🎬',
+    };
+
+    function splitTimestamp(tsRaw) {
+      const m = tsRaw.match(REGEX_TS);
+      if (!m) return { data: tsRaw.replace(/^\[|\]$/g, '').trim(), tipo: null };
+      return { data: m[1], tipo: m[2] ? m[2].trim() : null };
+    }
+
+    // Descarta o histórico recolado e as repetições exatas, e diz quanto tirou.
+    // Não corrige a origem: a resposta do agente simplesmente não está gravada.
+    function limparConversa(linhas) {
+      const vistas = new Set();
+      let aninhadas = 0, repetidas = 0;
+      const limpas = [];
+
+      for (const linha of linhas) {
+        const m = linha.match(REGEX);
+        if (m && REGEX_ANINHADA.test(m[3].trim())) { aninhadas++; continue; }
+        if (vistas.has(linha)) { repetidas++; continue; }
+        vistas.add(linha);
+        limpas.push(linha);
+      }
+      return { limpas, aninhadas, repetidas };
+    }
+
+    function avisoLimpeza({ aninhadas, repetidas }, total) {
+      if (!aninhadas && !repetidas) return '';
+      const partes = [];
+      if (aninhadas) partes.push(`${aninhadas} com histórico recolado dentro da própria mensagem`);
+      if (repetidas) partes.push(`${repetidas} repetidas`);
+      return `<div style="margin:0 0 12px;padding:10px 12px;border-radius:12px;
+          background:#fffaeb;border:1px solid #fedf89;color:#b54708;
+          font-size:12px;line-height:1.5;">
+          <strong>⚠️ ${aninhadas + repetidas} de ${total} linhas ocultadas</strong> —
+          ${partes.join(' e ')}.
+          Origem: o fluxo n8n de registro não grava a resposta do agente; ele recola
+          o histórico. Correção é no workflow, não nesta página.
+        </div>`;
+    }
+
+    function renderConversa(conversa) {
+      const brutas = conversa.split('\n').map(l => l.trim()).filter(Boolean);
+      const { limpas, aninhadas, repetidas } = limparConversa(brutas);
+      const linhas = limpas;
+
+      return avisoLimpeza({ aninhadas, repetidas }, brutas.length) + linhas.map(linha => {
+        const match = linha.match(REGEX);
+
+        if (!match) {
+          return `<div style="display:flex;justify-content:flex-start;margin:8px 0;">
+            <div style="max-width:78%;background:var(--bubble-bg);border:1px solid #eef2f6;
+              border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.55;
+              color:#101828;">${esc(linha)}</div></div>`;
+        }
+
+        const [, tsRaw, actorRaw, msgRaw] = match;
+        const { data, tipo } = splitTimestamp(tsRaw);
+        const side = actorSide(actorRaw);
+        const st   = actorStyle(side);
+        const isRight = side === 'right';
+        const msg = esc(msgRaw).replaceAll('\n', '<br/>');
+
+        const tipoChip = (tipo && !TIPO_MUDO.test(tipo))
+          ? `<span style="padding:3px 8px;border-radius:999px;background:${st.chipBg};
+               color:${st.chipColor};font-size:11px;font-weight:600;white-space:nowrap;">
+               ${ICONE_TIPO[tipo.toLowerCase()] || '📄'} ${esc(tipo)}
+             </span>`
+          : '';
+
+        return `
+          <div style="display:flex;flex-direction:column;align-items:${isRight ? 'flex-end' : 'flex-start'};margin:10px 0;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;${isRight ? 'flex-direction:row-reverse;' : ''}">
+              <span style="padding:3px 8px;border-radius:999px;background:${st.chipBg};
+                color:${st.chipColor};font-size:11px;font-weight:600;white-space:nowrap;">
+                ${esc(data)}
+              </span>
+              ${tipoChip}
+              <span style="font-size:11px;font-weight:700;color:${st.nameColor};white-space:nowrap;">
+                ${esc(actorRaw.trim())}
+              </span>
+            </div>
+            <div style="max-width:78%;background:${st.bubbleBg};color:${st.bubbleColor};
+              border:1px solid ${st.border};
+              border-radius:18px;${isRight ? 'border-top-right-radius:4px;' : 'border-top-left-radius:4px;'}
+              padding:10px 14px;box-shadow:0 4px 14px rgba(16,24,40,.07);
+              font-size:13px;line-height:1.6;word-break:break-word;">
+              ${msg}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ── Sidebar helpers ───────────────────────────────────────────────────────
+
+    function infoRow(label, value, badge, html) {
+      const display = val(value);
+      if (badge && display) {
+        return `<div class="info-row">
+          <span class="info-label">${label}</span>
+          <span><span class="badge ${badge}">${esc(display)}</span></span>
+        </div>`;
+      }
+      return `<div class="info-row">
+        <span class="info-label">${label}</span>
+        <span class="info-value${display ? '' : ' empty'}">${display ? (html ? display : esc(display)) : '—'}</span>
+      </div>`;
+    }
+
+    function etapaBadge(e) {
+      if (!e) return 'badge-gray';
+      const v = String(e).toLowerCase();
+      if (v.includes('agendado') || v.includes('proposta') || v.includes('ganho')) return 'badge-green';
+      if (v.includes('perdido') || v.includes('desqualificado')) return 'badge-red';
+      if (v.includes('humano')) return 'badge-yellow';
+      return 'badge-purple';
+    }
+
+    function boolBadge(v) {
+      const s = fmtBool(v);
+      if (s === 'Sim') return 'badge-green';
+      if (s === 'Não') return 'badge-gray';
+      return 'badge-gray';
+    }
+
+    // Colunas já exibidas nas seções fixas — o resto cai em "Outros campos".
+    // Schema conferido no banco em 13/08/2026: a tabela `leads` tem 16 colunas.
+    const USADAS = new Set([
+      'conversa', 'lead_id', 'name', 'whatsapp',
+      'etapa_conversa', 'em_atendimento', 'break', 'created_by', 'agente',
+      'count_messages', 'followup_count',
+      'rd_deal_id', 'kommo_id',
+      'date_created', 'date_updated', 'last_assistant_updated',
+    ]);
+
+    function fillSidebar(d) {
+      document.getElementById('sidebar').style.display = 'flex';
+
+      const wp = pick(d, 'whatsapp', 'telefone');
+
+      document.getElementById('section-basic').innerHTML = `
+        <div class="sidebar-section-title">Identificação</div>
+        ${infoRow('Nome', pick(d, 'name', 'nome'))}
+        ${infoRow('WhatsApp', wp
+            ? `<a href="https://wa.me/${esc(String(wp).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(wp)}</a>`
+            : null, null, true)}
+        ${infoRow('Lead ID', pick(d, 'lead_id', 'id'))}
+      `;
+
+      document.getElementById('section-status').innerHTML = `
+        <div class="sidebar-section-title">Status do agente</div>
+        ${infoRow('Etapa da conversa', d.etapa_conversa, etapaBadge(d.etapa_conversa))}
+        ${infoRow('Agente', d.agente)}
+        ${infoRow('Em atendimento (IA ligada)', fmtBool(d.em_atendimento), boolBadge(d.em_atendimento))}
+        ${infoRow('Pausado (break)', fmtBool(d.break), boolBadge(d.break))}
+        ${infoRow('Criado por', d.created_by)}
+        ${infoRow('Mensagens', d.count_messages != null ? String(d.count_messages) : null)}
+        ${infoRow('Follow-ups', d.followup_count != null ? String(d.followup_count) : null)}
+      `;
+
+      const rdId = val(d.rd_deal_id);
+      document.getElementById('section-crm').innerHTML = `
+        <div class="sidebar-section-title">CRM</div>
+        ${infoRow('Deal RD Station', rdId
+            ? `<a href="https://crm.rdstation.com/app/deals/${esc(rdId)}" target="_blank" rel="noopener">${esc(rdId)}</a>`
+            : null, null, true)}
+        ${infoRow('Kommo ID (legado)', d.kommo_id != null ? String(d.kommo_id) : null)}
+      `;
+
+      document.getElementById('section-dates').innerHTML = `
+        <div class="sidebar-section-title">Datas</div>
+        ${infoRow('Criado em',      fmtDate(pick(d, 'date_created', 'criado_em', 'created_at')))}
+        ${infoRow('Atualizado em',  fmtDate(pick(d, 'date_updated', 'atualizado_em', 'updated_at')))}
+        ${infoRow('Última resposta do agente', fmtDate(d.last_assistant_updated))}
+      `;
+
+      // Qualquer coluna que a base tenha e este viewer não conheça aparece aqui,
+      // em vez de sumir em silêncio.
+      const extras = Object.keys(d)
+        .filter(k => !USADAS.has(k))
+        .filter(k => d[k] != null && d[k] !== '');
+
+      document.getElementById('section-extra').innerHTML = extras.length
+        ? `<div class="sidebar-section-title">Outros campos</div>` +
+          extras.map(k => {
+            let v = d[k];
+            if (typeof v === 'object') v = JSON.stringify(v);
+            else if (typeof v === 'boolean') v = fmtBool(v);
+            else if (/_(at|em)$|^date_/.test(k)) v = fmtDate(v) ?? v;
+            return infoRow(k.replaceAll('_', ' '), String(v));
+          }).join('')
+        : '';
+    }
+
+    function showError(icon, title, detail = '') {
+      document.getElementById('chat-box').innerHTML = `
+        <div class="state-box">
+          <div class="icon">${icon}</div>
+          <strong>${esc(title)}</strong>
+          ${detail ? `<br/><span style="font-size:13px;color:#667085;margin-top:6px;display:block;">${esc(detail)}</span>` : ''}
+        </div>`;
+    }
+
+    function copiarLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btn = document.getElementById('btn-copy');
+        btn.textContent = '✅ Copiado!';
+        setTimeout(() => { btn.textContent = '🔗 Copiar link'; }, 2000);
+      });
+    }
+    window.copiarLink = copiarLink;
+
+    // ── Main ─────────────────────────────────────────────────────────────────
+
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const leadId = new URLSearchParams(window.location.search).get('lead_id');
+
+    if (SUPABASE_ANON.startsWith('COLAR_AQUI')) {
+      showError('🔑', 'Anon key não configurada',
+        'Cole a anon key do projeto hnhxbsidvubavionalep em SUPABASE_ANON, no topo do <script>.');
+    } else if (!leadId) {
+      showError('🔗', 'lead_id não informado', 'Acesse esta página com ?lead_id=UUID na URL.');
+    } else if (!UUID_RE.test(leadId)) {
+      showError('🔗', 'lead_id inválido', `"${leadId}" não é um UUID. O lead_id da tabela leads é um UUID.`);
+    } else {
+      const { data, error } = await supabase
+        .rpc(RPC_NAME, { p_lead_id: leadId })
+        .maybeSingle();
+
+      if (error) {
+        showError('⚠️', 'Erro ao carregar', error.message);
+      } else if (!data) {
+        showError('🔍', 'Conversa não encontrada', `Nenhum lead com id ${leadId}.`);
+      } else {
+        // Header
+        const nome = val(pick(data, 'name', 'nome')) ?? 'Lead';
+        const wp   = val(pick(data, 'whatsapp', 'telefone')) ?? '';
+        document.title = `${nome} · Conversa · Upper Iluminação`;
+        document.getElementById('subtitle').innerHTML =
+          [nome, wp, 'Upper Iluminação'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+
+        document.getElementById('btn-copy').style.display = 'inline-block';
+
+        // Chat
+        const chatHtml = data.conversa ? renderConversa(data.conversa) : '';
+        document.getElementById('chat-box').innerHTML = chatHtml ||
+          `<div class="state-box"><div class="icon">💬</div><strong>Sem mensagens registradas</strong></div>`;
+
+        // Scroll para o fim
+        const box = document.getElementById('chat-box');
+        box.scrollTop = box.scrollHeight;
+
+        // Sidebar
+        fillSidebar(data);
+      }
+    }
+  </script>
+</body>
+</html>
